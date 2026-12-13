@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어 블록 챌린지</title>
+<meta name="claude:search" content="초등학생용 영어 단어 시험 연습 웹앱. 시험범위 사진이나 단어 목록을 넣으면 영어를 보고 한글 뜻, 한글을 보고 영어 철자를 번갈아 묻는 주관식 문제를 낸다. 틀리면 정답과 발음을 알려주고, 모든 단어를 맞힌 뒤 10개 연속 정답이면 통과한다. 두툼한 블록 버튼과 밝은 원색의 블록 게임 느낌 디자인으로 휴대폰 세로 화면에 맞춰져 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#3aa6ff,#0f1a2b);--card:light-dark(#ffffff,#1d2636);--ink:light-dark(#16202e,#eef3fa);--line:light-dark(#16202e,#05080d);--soft:light-dark(#e8f1fb,#26324a);--g:#35c46a;--b:#2f7bff;--y:#ffc83a;--r:#ff4d5a;--mute:light-dark(#5b6878,#9fb0c6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--bg);background-image:linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px);background-size:36px 36px;color:var(--ink);font:17px/1.5 "Jua","Nunito",system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:14px;box-shadow:0 7px 0 var(--line);padding:18px;margin:14px 0}
+.btn{font:inherit;font-size:20px;border:3px solid var(--line);border-radius:12px;padding:12px 16px;min-height:52px;width:100%;color:#fff;background:var(--b);box-shadow:0 6px 0 var(--line);cursor:pointer;transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--line)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--y);outline-offset:2px}
+.btn.g{background:var(--g)}.btn.y{background:var(--y);color:#16202e}.btn.r{background:var(--r)}.btn.w{background:var(--card);color:var(--ink)}
+.btn:disabled{opacity:.5}
+h1,h2{font-weight:400;line-height:1.1;margin:0 0 6px}
+.mute{color:var(--mute);font-size:15px}
+input,textarea{font:inherit;font-size:18px;width:100%;border:3px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 4px;color:#fff}
+.top h1{font-size:34px;text-shadow:0 3px 0 var(--line)}
+.top svg{flex:none}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.sum div{background:var(--soft);border:3px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.sum b{display:block;font-size:26px;line-height:1.1}
+.stack{display:grid;gap:12px}
+</style>
+<header class="top">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="30" width="22" height="22" rx="3" fill="#35c46a" stroke="#16202e" stroke-width="3"/><rect x="30" y="30" width="22" height="22" rx="3" fill="#ffc83a" stroke="#16202e" stroke-width="3"/><rect x="17" y="4" width="22" height="22" rx="3" fill="#ff4d5a" stroke="#16202e" stroke-width="3"/><text x="28" y="20" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="10" fill="#fff">ABC</text></svg>
+<div><h1>단어 블록 챌린지</h1></div>
+</header>
+
+<section id="v-home">
+<div class="card">
+<h2 id="h-title" style="font-size:26px">단어가 아직 없어요</h2>
+<p class="mute" id="h-sub">단어를 만들거나, 받은 코드를 넣어 주세요.</p>
+<div class="sum"><div><b id="h-n">0</b>단어</div><div><b id="h-best">0</b>최고 연속</div><div><b id="h-pass">0</b>통과</div></div>
+<div class="stack">
+<button class="btn g" id="b-start" disabled>시험 시작</button>
+<button class="btn y" id="b-recv">코드로 단어 받기</button>
+<button class="btn w" id="b-make">단어 만들기 (사진·직접 입력)</button>
+</div>
+</div>
+<div class="card mute" style="font-size:15px">
+<b style="color:var(--ink)">규칙</b><br>영어를 보면 한글 뜻, 한글을 보면 영어를 써요. 띄어쓰기와 ~ 표시는 안 써도 돼요. 모든 단어를 한 번씩 맞히고, 10개를 연속으로 맞히면 통과!
+</div>
+</section>
+
+<style>
+.wl{display:grid;gap:8px;margin:10px 0}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px;gap:6px;align-items:center}
+.wr input{font-size:16px;padding:8px}
+.x{font:inherit;width:44px;height:44px;border:3px solid var(--line);border-radius:10px;background:var(--r);color:#fff;font-size:20px;cursor:pointer}
+.st{min-height:1.5em;margin:8px 0;font-size:15px}
+</style>
+<section id="v-make" hidden>
+<div class="card">
+<h2>1. 시험범위 사진</h2>
+<p class="mute" id="m-photo-note">단어장 사진을 올리면 굵은 글씨 영어 단어와 그 옆 뜻을 뽑아 줘요. 여러 장도 돼요. 사진은 폰 밖으로 나가지 않아요.</p>
+<div id="m-photo">
+<input type="file" id="m-file" accept="image/*" multiple>
+<div class="st" id="m-st"></div>
+<button class="btn" id="b-ocr">사진에서 단어 뽑기</button>
+</div>
+</div>
+<div class="card">
+<h2>2. 단어 목록</h2>
+<p class="mute">칸에 바로 써도 되고, 사진에서 뽑은 단어를 고쳐도 돼요. 뜻이 여러 개면 쉼표로 나눠요. 마지막 줄에 쓰면 새 줄이 생겨요.</p>
+<input id="m-title" placeholder="범위 이름 (예: Lesson 5)">
+<div class="wr" style="font-size:14px;color:var(--mute);margin:12px 0 -4px"><span>영어</span><span>한글 뜻</span><span></span></div>
+<div class="wl" id="m-list"></div>
+<div class="row" style="margin-top:4px"><button class="btn g" id="b-save">저장</button></div>
+<div id="m-share" hidden>
+<p class="mute" style="margin-top:14px">아이 휴대폰에서 <b>코드로 단어 받기</b>에 붙여 넣을 코드예요.</p>
+<textarea id="m-code" rows="3" readonly></textarea>
+<div style="height:10px"></div>
+<button class="btn y" id="b-copy">코드 복사</button>
+<div class="st" id="m-cst"></div>
+</div>
+</div>
+<button class="btn w" data-home>처음으로</button>
+</section>
+
+<section id="v-recv" hidden>
+<div class="card">
+<h2>코드로 단어 받기</h2>
+<p class="mute">다른 폰에서 만든 코드(VQ1:로 시작)를 붙여 넣어요.</p>
+<textarea id="r-code" rows="4"></textarea>
+<div class="st" id="r-st"></div>
+<button class="btn g" id="b-load">불러오기</button>
+</div>
+<button class="btn w" data-home>처음으로</button>
+</section>
+
+<style>
+.hud{display:flex;align-items:center;gap:10px;color:#fff;margin:4px 0}
+.blocks{display:flex;gap:4px;flex:1}
+.blocks i{flex:1;height:22px;border:3px solid var(--line);border-radius:5px;background:rgba(255,255,255,.35)}
+.blocks i.on{background:var(--y)}
+.cov{font-size:15px;color:#fff;margin-bottom:2px}
+.dir{display:inline-block;font-size:15px;background:var(--soft);border:3px solid var(--line);border-radius:999px;padding:2px 12px}
+.word{font-size:44px;line-height:1.15;margin:16px 0 6px;overflow-wrap:anywhere;font-family:"Nunito","Jua",sans-serif;font-weight:900}
+.word.ko{font-family:"Jua",sans-serif;font-weight:400;font-size:36px}
+.spk{font:inherit;font-size:15px;border:3px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);padding:6px 12px;min-height:44px;cursor:pointer}
+#q-ans{font-size:24px;text-align:center;margin:14px 0 12px}
+.fb{border-radius:12px;border:3px solid var(--line);padding:12px;margin-top:14px}
+.fb.ok{background:var(--g);color:#fff}
+.fb.no{background:var(--soft)}
+.fb .big{font-size:30px;overflow-wrap:anywhere}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pop{animation:pop .25s}.shake{animation:shake .25s}
+</style>
+<section id="v-quiz" hidden>
+<div class="cov" id="q-cov"></div>
+<div class="hud"><div class="blocks" id="q-blocks"></div><b id="q-streak">0</b></div>
+<div class="card" id="q-card" style="text-align:center">
+<span class="dir" id="q-dir"></span>
+<div class="word" id="q-word"></div>
+<button class="spk" id="q-spk" type="button" hidden>발음 듣기</button>
+<form id="q-form" autocomplete="off">
+<input id="q-ans" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+<button class="btn g" id="q-go">확인</button>
+</form>
+<div class="fb ok" id="q-ok" hidden><div class="big">정답!</div></div>
+<div class="fb no" id="q-no" hidden>
+<div>정답은</div><div class="big" id="q-right"></div>
+<button class="spk" id="q-spk2" type="button" hidden>발음 듣기</button>
+<p class="mute" style="margin:10px 0 6px">정답을 한 번 따라 써 봐요</p>
+<form id="q-fix" autocomplete="off"><input id="q-copy" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><div style="height:10px"></div><button class="btn">다음</button></form>
+</div>
+</div>
+<button class="btn w" id="b-quit">그만하기</button>
+</section>
+
+<style>
+.ws{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.ws li{background:var(--soft);border:3px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px}
+.cele{display:flex;justify-content:center;gap:6px;margin:4px 0 10px}
+.cele i{width:34px;height:34px;border:3px solid var(--line);border-radius:6px;animation:pop .5s}
+</style>
+<section id="v-done" hidden>
+<div class="card" style="text-align:center">
+<div class="cele"><i style="background:var(--r)"></i><i style="background:var(--y)"></i><i style="background:var(--g)"></i><i style="background:var(--b)"></i></div>
+<h2 style="font-size:36px">통과!</h2>
+<p class="mute" id="d-title"></p>
+<div class="sum"><div><b id="d-q">0</b>문제</div><div><b id="d-acc">0%</b>정답률</div><div><b id="d-time">0분</b>걸린 시간</div></div>
+<div id="d-wrongbox" style="text-align:left"><b>틀렸던 단어</b><ul class="ws" id="d-wrong"></ul></div>
+</div>
+<div class="stack">
+<button class="btn y" id="b-res">결과 복사해서 보내기</button>
+<div class="st" id="d-st" style="color:#fff"></div>
+<button class="btn g" id="b-again">다시 하기</button>
+<button class="btn w" data-home>처음으로</button>
+</div>
+</section>
+</main>
+<script>
+// ---- 채점 핵심 (순수 함수) ----
+const SB=0xAC00, JUNG=21, JONG=28;
+function decomp(ch){const c=ch.charCodeAt(0)-SB;if(c<0||c>11171)return null;return{cho:Math.floor(c/(JUNG*JONG)),jung:Math.floor(c/JONG)%JUNG,jong:c%JONG};}
+function comp(d){return String.fromCharCode(SB+(d.cho*JUNG+d.jung)*JONG+d.jong);}
+function setJong(s,j){const d=decomp(s.slice(-1));if(!d)return s;d.jong=j;return s.slice(0,-1)+comp(d);}
+const J_N=4, J_R=8, J_B=17; // ㄴ ㄹ ㅂ 받침 번호
+
+function baseNorm(s){
+  return String(s||'').toLowerCase()
+    .replace(/[~～〜∼]\s*(에게서|에게|에서|으로|한테|을|를|이|가|에|와|과|로|의|은|는|도)?/g,'')
+    .replace(/[\s.,·・!?'"‘’“”`\-–_:;…]/g,'');
+}
+// 괄호 안 내용을 지운 형태와 괄호만 지운 형태 둘 다
+function variants(s){
+  const a=baseNorm(String(s||'').replace(/[\(\[（【][^\)\]）】]*[\)\]）】]/g,''));
+  const b=baseNorm(String(s||'').replace(/[\(\)\[\]（）【】]/g,''));
+  return [...new Set([a,b].filter(Boolean))];
+}
+// 한국어 어미 차이를 줄인 어간 후보들
+function stems(w){
+  const out=new Set([w]);
+  const add=x=>{if(x&&x.length>=1)out.add(x);};
+  const strip=(suf,rep='')=>{if(w.length>suf.length&&w.endsWith(suf))add(w.slice(0,-suf.length)+rep);};
+  ['하다','하는','하게','한','해서','했다'].forEach(s=>strip(s,'하'));
+  ['하다','하는','하게','한'].forEach(s=>{if(w.length>=s.length+2&&w.endsWith(s))add(w.slice(0,-s.length));});
+  ['스러운','스럽다','스럽게'].forEach(s=>strip(s,'스럽'));
+  ['적인','적으로'].forEach(s=>strip(s,'적'));
+  ['이다','다','는','게','기','함','음','의','들'].forEach(s=>strip(s));
+  // 아름다운 -> 아름답,  고운 -> 곱
+  if(w.length>=2&&w.endsWith('운')){add(setJong(w.slice(0,-1),J_B));}
+  // 받침 ㄴ/ㄹ 관형형: 빠른 -> 빠르, 큰 -> 크, 갈 -> 가
+  const last=decomp(w.slice(-1)||'가');
+  if(last&&(last.jong===J_N||last.jong===J_R)&&w.length>=1)add(setJong(w,0));
+  // 2차: 위에서 나온 것에 다시 '다' 제거
+  [...out].forEach(x=>{if(x.length>1&&x.endsWith('다'))out.add(x.slice(0,-1));});
+  return out;
+}
+function koMatch(answer,meanings){
+  for(const av of variants(answer)){
+    if(!av)continue;
+    const as=stems(av);
+    for(const m of meanings){
+      for(const mv of variants(m)){
+        if(av===mv)return true;
+        const ms=stems(mv);
+        for(const x of as){ if(x.length>=1&&ms.has(x)&&(x.length>=2||mv.length<=2))return true; }
+      }
+    }
+  }
+  return false;
+}
+function enMatch(answer,ens){
+  const a=baseNorm(answer);if(!a)return false;
+  return ens.some(e=>variants(e).includes(a));
+}
+// 문제 채점: word={en, ko:[]}, dir 'e2k'|'k2e', all=단어 목록
+function grade(word,dir,answer,all){
+  if(dir==='e2k')return koMatch(answer,word.ko);
+  // 한글->영어: 같은 뜻을 가진 다른 단어도 정답
+  const syn=all.filter(w=>w===word||w.ko.some(k=>koMatch(k,word.ko)));
+  return enMatch(answer,syn.map(w=>w.en));
+}
+// 줄 단위 수동 입력 파싱: "apple - 사과, 애플" / "apple 사과" / "apple: 사과"
+function parseLines(txt){
+  const out=[];
+  for(let line of String(txt).split(/\n/)){
+    line=line.trim();if(!line)continue;
+    let m=line.match(/^([A-Za-z][A-Za-z\s'\-\.]*?)\s*[-:=\t]\s*(.+)$/)||line.match(/^([A-Za-z][A-Za-z'\-\.]*(?:\s[A-Za-z'\-\.]+)*)\s+(.+)$/);
+    if(!m)continue;
+    const ko=m[2].split(/[,;\/，]/).map(s=>s.trim()).filter(Boolean);
+    if(ko.length)out.push({en:m[1].trim(),ko});
+  }
+  return out;
+}
+function encodeList(list){
+  const json=JSON.stringify({v:1,t:list.title||'',w:list.words.map(w=>[w.en,w.ko])});
+  const bytes=new TextEncoder().encode(json);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return 'VQ1:'+btoa(bin);
+}
+function decodeList(code){
+  const m=String(code).trim().match(/VQ1:([A-Za-z0-9+\/=]+)/);if(!m)return null;
+  try{const bin=atob(m[1]);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    const o=JSON.parse(new TextDecoder().decode(bytes));
+    const words=(o.w||[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Array.isArray(x[1]))
+      .map(x=>({en:String(x[0]).slice(0,60),ko:x[1].map(k=>String(k).slice(0,60)).filter(Boolean).slice(0,8)})).filter(w=>w.en&&w.ko.length);
+    return words.length?{title:String(o.t||'').slice(0,60),words}:null;
+  }catch(e){return null;}
+}
+// ---------- 사진 인식 (브라우저 안에서 Tesseract.js, 외부 서비스 없음) ----------
+let tessLoad=null;
+function loadTess(){
+  if(window.Tesseract)return Promise.resolve();
+  if(tessLoad)return tessLoad;
+  tessLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=()=>{tessLoad=null;rej(new Error('load'))};document.head.append(s);});
+  return tessLoad;
+}
+async function fileToCanvas(file){
+  try{const bm=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');
+    c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return c;}catch(e){}
+  return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
+    img.onload=()=>{const sc=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c);};
+    img.onerror=()=>{URL.revokeObjectURL(url);const er=new Error('img');er.stage='img';rej(er)};img.src=url;});
+}
+// 단어 상자 안 획 두께 / 글자 높이
+function strokeRatio(gray,W,b){
+  const x0=Math.max(0,b.x0),x1=Math.min(W-1,b.x1),y0=Math.max(0,b.y0),y1=Math.min(gray.length/W-1,b.y1);
+  const h=y1-y0+1;if(h<6||x1-x0<4)return null;
+  let hist=new Array(256).fill(0),n=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){hist[gray[y*W+x]]++;n++;}
+  // Otsu
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;
+  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF;const v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=i;}}
+  let runs=0,dark=0;
+  for(let y=y0;y<=y1;y++){let inRun=false;for(let x=x0;x<=x1;x++){const d=gray[y*W+x]<=th;if(d){dark++;if(!inRun){runs++;inRun=true;}}else inRun=false;}}
+  if(!runs)return null;
+  return dark/runs; // 평균 가로 획 두께(px)
+}
+function splitBold(vals){
+  // 1차원 2-군집(값 정렬 후 가장 큰 간격) - 굵은 쪽이 오른쪽
+  const s=[...vals].sort((a,b)=>a-b);if(s.length<2)return {cut:-Infinity,ok:false};
+  let gi=0,gap=0;for(let i=0;i<s.length-1;i++){const g=s[i+1]/s[i];if(g>gap){gap=g;gi=i;}}
+  return {cut:(s[gi]+s[gi+1])/2,ok:gap>=1.18};
+}
+const isLatin=t=>/^[A-Za-z][A-Za-z'’\-]*$/.test(t);
+const cleanKo=t=>t.replace(/^[\s\d.)\]]*/,'').replace(/^(\[?[명동형부전대감접관수]\]?\.?\s)/,'').replace(/^\(?(n|v|adj|adv|prep|conj)\.?\)?\s*/i,'').trim();
+async function photosToWords(files,onProg){
+  try{await loadTess();}catch(e){e.stage='load';throw e;}
+  let worker;
+  try{worker=await Tesseract.createWorker(['eng','kor'],1,{logger:m=>{if(m.status==='recognizing text')onProg('글자 읽는 중 '+Math.round(m.progress*100)+'%');else if(/load/.test(m.status))onProg('처음 한 번은 글자 인식 자료를 받아요 (1~2분)');}});}catch(e){const er=new Error('worker');er.stage='worker';throw er;}
+  const out=[];let anyBold=true;
+  try{
+    for(const f of files){
+      const c=await fileToCanvas(f);const g=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      const W=c.width,gray=new Uint8Array(W*c.height);for(let i=0;i<gray.length;i++)gray[i]=(g[i*4]*299+g[i*4+1]*587+g[i*4+2]*114)/1000|0;
+      let data;try{({data}=await worker.recognize(c));}catch(e){const er=new Error('ocr');er.stage='ocr';throw er;}
+      const lines=(data.lines||[]).map(L=>(L.words||[]).map(w=>({t:w.text.replace(/^[^A-Za-z가-힣~]+|[^A-Za-z가-힣)\]]+$/g,''),raw:w.text,b:w.bbox})).filter(w=>w.t));
+      const lw=[];lines.forEach(L=>L.forEach(w=>{if(isLatin(w.t))lw.push(w);}));
+      const hs=lw.map(w=>w.b.y1-w.b.y0).sort((a,b)=>a-b);const H=hs[Math.floor(hs.length/2)]||1; // 영어 글자 크기(전체 중앙값)
+      const lat=[];lw.forEach(w=>{const r=strokeRatio(gray,W,w.b);w.r=r==null?null:r/H;if(w.r!=null)lat.push(w.r);});
+      const sp=splitBold(lat);if(!sp.ok)anyBold=false;
+      for(const L of lines){
+        let i=0;
+        while(i<L.length){
+          const w=L[i];
+          if(isLatin(w.t)&&w.r!=null&&w.r>sp.cut){
+            const en=[w.t];let j=i+1;
+            while(j<L.length&&isLatin(L[j].t)&&L[j].r!=null&&L[j].r>sp.cut){en.push(L[j].t);j++;}
+            const ko=[];while(j<L.length&&!(isLatin(L[j].t)&&L[j].r!=null&&L[j].r>sp.cut)){if(/[가-힣~]/.test(L[j].raw))ko.push(L[j].raw);j++;}
+            const kos=cleanKo(ko.join(' ')).split(/[,;\/，]/).map(s=>s.trim().replace(/^[~～]?\s*(에게서|에게|에서|으로|한테|을|를|이|가|에|와|과|로|의)\s+/,'~$1 ')).filter(Boolean);
+            out.push({en:en.join(' '),ko:kos});i=j;
+          }else i++;
+        }
+      }
+    }
+  }finally{await worker.terminate();}
+  return {words:out,anyBold};
+}
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let list=store.get('vq.list',null); // {title, words:[{en,ko:[]}]}
+const views=['home','make','recv','quiz','done'];
+function show(v){views.forEach(x=>$('v-'+x).hidden=x!==v);window.scrollTo(0,0);}
+const keyOf=l=>'vq.stats.'+(l?l.words.map(w=>w.en).join('|'):'');
+function stats(){return store.get(keyOf(list),{best:0,pass:0});}
+
+function renderHome(){
+  const has=list&&list.words.length;
+  $('h-title').textContent=has?(list.title||'오늘의 단어'):'단어가 아직 없어요';
+  $('h-sub').textContent=has?'준비 완료! 시험 시작을 눌러요.':'단어를 만들거나, 받은 코드를 넣어 주세요.';
+  $('h-n').textContent=has?list.words.length:0;
+  const s=stats();$('h-best').textContent=s.best;$('h-pass').textContent=s.pass;
+  $('b-start').disabled=!has;
+  show('home');
+}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=renderHome);
+
+// ---------- 발음 ----------
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+const canSpeak='speechSynthesis' in window;
+
+// ---------- 단어 만들기 ----------
+let draft=[];
+function rowHTML(w,i){const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return `<div class="wr"><input data-i="${i}" data-f="en" value="${esc(w.en)}" placeholder="영어" autocapitalize="off"><input data-i="${i}" data-f="ko" value="${esc(w.ko.join(', '))}" placeholder="뜻 (쉼표로 구분)"><button class="x" data-del="${i}" aria-label="삭제">×</button></div>`;}
+function padDraft(){const n=draft.length;const last=draft[n-1];if(!n||last.en.trim()||last.ko.length)draft.push({en:'',ko:[]});while(draft.length<5)draft.push({en:'',ko:[]});}
+function renderDraft(){padDraft();$('m-list').innerHTML=draft.map(rowHTML).join('');}
+$('m-list').addEventListener('input',e=>{const t=e.target;const i=+t.dataset.i;if(!draft[i])return;
+  if(t.dataset.f==='en')draft[i].en=t.value;else draft[i].ko=t.value.split(/[,;\/，]/).map(s=>s.trim()).filter(Boolean);
+  if(i===draft.length-1&&t.value.trim()){draft.push({en:'',ko:[]});$('m-list').insertAdjacentHTML('beforeend',rowHTML(draft[draft.length-1],draft.length-1));}});
+// 엔터: 영어 칸 -> 같은 줄 뜻 칸 -> 다음 줄 영어 칸
+$('m-list').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const t=e.target;if(!t.dataset||t.dataset.i===undefined)return;e.preventDefault();
+  const i=+t.dataset.i;const sel=t.dataset.f==='en'?`input[data-i="${i}"][data-f="ko"]`:`input[data-i="${i+1}"][data-f="en"]`;$('m-list').querySelector(sel)?.focus();});
+$('m-list').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){draft.splice(+d,1);renderDraft();}});
+$('b-make').onclick=()=>{draft=list?list.words.map(w=>({en:w.en,ko:[...w.ko]})):[];$('m-title').value=list?list.title:'';$('m-share').hidden=true;renderDraft();show('make');};
+$('b-save').onclick=()=>{
+  const words=draft.map(w=>({en:w.en.trim(),ko:w.ko.filter(Boolean)})).filter(w=>w.en&&w.ko.length);
+  if(!words.length){$('m-cst').textContent='';return;}
+  list={title:$('m-title').value.trim(),words};store.set("vq.list",list);draft=words.map(w=>({en:w.en,ko:[...w.ko]}));renderDraft();
+  $('m-code').value=encodeList(list);$('m-share').hidden=false;$('m-cst').textContent='저장했어요. 처음으로 가서 시험을 시작해요.';
+};
+$('b-copy').onclick=async()=>{const t=$('m-code').value;try{await navigator.clipboard.writeText(t);$('m-cst').textContent='복사했어요. 카톡으로 보내 주세요.';}catch(e){$('m-code').select();$('m-cst').textContent='위 코드를 길게 눌러 복사해 주세요.';}};
+
+// 사진 인식
+$('b-ocr').onclick=async()=>{
+  const files=[...$('m-file').files];if(!files.length){$('m-st').textContent='사진을 먼저 골라 주세요.';return;}
+  $('b-ocr').disabled=true;$('m-st').textContent='준비 중이에요...';
+  try{
+    const r=await photosToWords(files,t=>$('m-st').textContent=t);
+    draft=draft.filter(w=>w.en.trim()||w.ko.length);draft.push(...r.words);renderDraft();
+    $('m-st').textContent=!r.words.length?'굵은 글씨 단어를 찾지 못했어요. 밝고 반듯하게 다시 찍어 주세요.':
+      (r.anyBold?`굵은 글씨 단어 ${r.words.length}개를 찾았어요. 아래에서 꼭 확인해 주세요.`:`굵은 글씨 구분이 잘 안 돼서 영어 단어 ${r.words.length}개를 모두 넣었어요. 필요 없는 건 지워 주세요.`);
+  }catch(e){const msg={load:'글자 인식 엔진을 받지 못했어요. 이 화면이 앱 안 미리보기라면 인터넷 주소(웹)로 열어 주세요.',worker:'이 화면에서는 글자 인식을 돌릴 수 없어요. 크롬이나 사파리에서 웹 주소로 열어 주세요.',img:'사진 파일을 열지 못했어요. 사진을 스크린샷으로 찍어서 다시 올려 주세요.',ocr:'글자를 읽다가 멈췄어요. 사진 한 장씩 다시 해 주세요.'}[e&&e.stage];
+    $('m-st').textContent=msg||'사진을 읽지 못했어요. 직접 입력을 써 주세요.';}
+  $('b-ocr').disabled=false;
+};
+
+// ---------- 코드 받기 ----------
+$('b-recv').onclick=()=>{$('r-code').value='';$('r-st').textContent='';show('recv');};
+$('b-load').onclick=()=>{const l=decodeList($('r-code').value);if(!l){$('r-st').textContent='코드가 맞지 않아요. 다시 붙여 넣어 주세요.';return;}
+  list=l;store.set('vq.list',list);renderHome();};
+
+// ---------- 퀴즈 ----------
+let Q;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function startQuiz(){
+  const n=list.words.length;
+  Q={target:Math.min(10,n),streak:0,best:0,count:0,right:0,turn:0,t0:Date.now(),
+     fresh:shuffle(list.words.map((_,i)=>i)),done:new Set(),pending:[],miss:{},last:-1,cur:null};
+  $('q-blocks').innerHTML=Array.from({length:Q.target},()=>'<i></i>').join('');
+  show('quiz');next();
+}
+$('b-start').onclick=startQuiz;$('b-again').onclick=startQuiz;
+$('b-quit').onclick=renderHome;
+function pick(){
+  Q.pending.forEach(p=>p.wait--);
+  const due=Q.pending.findIndex(p=>p.wait<=0&&p.i!==Q.last);
+  if(due>=0)return Q.pending.splice(due,1)[0].i;
+  while(Q.fresh.length){const i=Q.fresh.shift();if(!Q.done.has(i))return i;}
+  // 모두 한 번씩 맞힌 뒤: 틀렸던 단어에 가중치
+  const n=list.words.length;const pool=[];
+  for(let i=0;i<n;i++){if(i===Q.last&&n>1)continue;const w=1+(Q.miss[i]||0)*2;for(let k=0;k<w;k++)pool.push(i);}
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function hud(){
+  [...$('q-blocks').children].forEach((b,i)=>b.classList.toggle('on',i<Q.streak));
+  $('q-streak').textContent=Q.streak+'/'+Q.target;
+  $('q-cov').textContent=`맞힌 단어 ${Q.done.size} / ${list.words.length}`;
+}
+function next(){
+  const i=pick();Q.last=i;const w=list.words[i];const dir=Q.turn++%2===0?'e2k':'k2e';
+  Q.cur={i,w,dir};
+  $('q-dir').textContent=dir==='e2k'?'영어 → 한글 뜻':'한글 → 영어 철자';
+  const wd=$('q-word');wd.textContent=dir==='e2k'?w.en:w.ko.join(', ');wd.classList.toggle('ko',dir==='k2e');
+  $('q-spk').hidden=!(dir==='e2k'&&canSpeak);
+  $('q-ans').value='';$('q-ans').placeholder=dir==='e2k'?'한글로 써요':'영어로 써요';
+  $('q-ans').lang=dir==='e2k'?'ko':'en';
+  $('q-form').hidden=false;$('q-ok').hidden=true;$('q-no').hidden=true;
+  hud();$('q-card').classList.remove('pop','shake');void $('q-card').offsetWidth;$('q-card').classList.add('pop');
+  setTimeout(()=>$('q-ans').focus(),30);
+}
+$('q-spk').onclick=()=>speak(Q.cur.w.en);$('q-spk2').onclick=()=>speak(Q.cur.w.en);
+$('q-form').addEventListener('submit',e=>{e.preventDefault();
+  setTimeout(()=>{ // 한글 조합 중인 마지막 글자가 들어오도록 한 박자 쉬고 읽음
+    const a=$('q-ans').value;if(!a.trim())return;
+    const {i,w,dir}=Q.cur;Q.count++;
+    if(grade(w,dir,a,list.words)){
+      Q.right++;Q.streak++;Q.best=Math.max(Q.best,Q.streak);Q.done.add(i);
+      $('q-form').hidden=true;$('q-ok').hidden=false;hud();
+      if(Q.done.size===list.words.length&&Q.streak>=Q.target){setTimeout(finish,600);return;}
+      setTimeout(next,650);
+    }else{
+      Q.streak=0;Q.miss[i]=(Q.miss[i]||0)+1;Q.done.delete(i);
+      Q.pending.push({i,wait:3});
+      $('q-right').textContent=dir==='e2k'?w.ko.join(', '):w.en;
+      $('q-spk2').hidden=!canSpeak;$('q-copy').value='';
+      $('q-copy').placeholder=dir==='e2k'?'뜻을 따라 써요':'철자를 따라 써요';
+      $('q-form').hidden=true;$('q-no').hidden=false;hud();
+      $('q-card').classList.remove('pop');void $('q-card').offsetWidth;$('q-card').classList.add('shake');
+      if(dir==='k2e'&&canSpeak)speak(w.en);
+      setTimeout(()=>$('q-copy').focus(),30);
+    }
+  },40);
+});
+$('q-fix').addEventListener('submit',e=>{e.preventDefault();
+  setTimeout(()=>{const {w,dir}=Q.cur;const a=$('q-copy').value;
+    const ok=dir==='e2k'?koMatch(a,w.ko):enMatch(a,[w.en]);
+    if(ok)next();else{$('q-copy').classList.remove('shake');void $('q-copy').offsetWidth;$('q-copy').classList.add('shake');}
+  },40);
+});
+function finish(){
+  const s=stats();s.best=Math.max(s.best,Q.best);s.pass++;store.set(keyOf(list),s);
+  const min=Math.max(1,Math.round((Date.now()-Q.t0)/60000));
+  $('d-title').textContent=list.title||'';
+  $('d-q').textContent=Q.count;$('d-acc').textContent=Math.round(Q.right/Q.count*100)+'%';$('d-time').textContent=min+'분';
+  const wr=Object.entries(Q.miss).sort((a,b)=>b[1]-a[1]);
+  $('d-wrongbox').hidden=!wr.length;
+  $('d-wrong').innerHTML='';
+  wr.forEach(([i,c])=>{const w=list.words[i];const li=document.createElement('li');
+    const a=document.createElement('span');a.textContent=w.en+'  '+w.ko.join(', ');const b=document.createElement('span');b.textContent=c+'번';li.append(a,b);$('d-wrong').append(li);});
+  Q.summary=`[단어 시험 통과] ${list.title||''} ${new Date().toLocaleDateString('ko-KR')}\n문제 ${Q.count}개, 정답률 ${Math.round(Q.right/Q.count*100)}%, ${min}분\n`+(wr.length?'틀렸던 단어: '+wr.map(([i,c])=>list.words[i].en+'('+c+')').join(', '):'한 번도 안 틀림!');
+  $('d-st').textContent='';show('done');
+}
+$('b-res').onclick=async()=>{try{await navigator.clipboard.writeText(Q.summary);$('d-st').textContent='복사했어요. 카톡에 붙여 넣어 보내요.';}catch(e){$('d-st').textContent=Q.summary;}};
+
+renderHome();
+}
+</script>
+</body></html>
